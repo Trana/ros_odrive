@@ -172,7 +172,23 @@ int main() {
         const rclcpp::Time time(0);
         const rclcpp::Duration period(0, 5000000);
         auto fresh = [&] { std::this_thread::sleep_for(std::chrono::milliseconds(12)); driver.read(time, period); };
+        Get_Torques_msg_t torque{};
+        for (int id : ids) {
+            torque.Torque_Target = 0.125f * id;
+            torque.Torque_Estimate = -0.25f * id;
+            queue(id, torque);
+        }
         fresh();
+        size_t torque_interfaces = 0;
+        for (const auto& state : driver.export_state_interfaces()) {
+            const auto& name = state.get_interface_name();
+            if (name != "motor_torque_target" && name != "motor_torque_estimate" && name != "effort") continue;
+            const int id = std::stoi(state.get_prefix_name().substr(6));
+            const double expected = name == "motor_torque_estimate" ? -0.25 * id : 0.125 * id;
+            check(state.get_optional().value_or(NAN) == expected, "motor torque signal or joint mapping");
+            ++torque_interfaces;
+        }
+        check(torque_interfaces == 3 * ids.size(), "all twelve motors must export both torques and legacy effort");
         fail_mode = 23;
         check(system.activate().id() == Lifecycle::PRIMARY_STATE_INACTIVE, "failed mode must reject");
         auto frames = take();
