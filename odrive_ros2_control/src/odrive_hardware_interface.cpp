@@ -606,6 +606,8 @@ std::vector<hardware_interface::StateInterface> ODriveHardwareInterface::export_
     for (size_t i = 0; i < info_.joints.size(); i++) {
         auto& health = axes_[i].health_;
         for (auto item : std::initializer_list<std::pair<const char*, double*>>{
+                 {"motor_torque_target", &axes_[i].torque_target_},
+                 {"motor_torque_estimate", &axes_[i].torque_estimate_},
                  {"motor_controller_id", &health.node_id},
                  {"motor_axis_state", &health.axis_state},
                  {"motor_heartbeat_error", &health.heartbeat_error},
